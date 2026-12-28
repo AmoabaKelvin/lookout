@@ -686,6 +686,17 @@ func buildNotifiers(cfg NotifiersConfig) ([]routedNotifier, []string, error) {
 			return nil, nil, err
 		}
 	}
+	if n := cfg.Pushover; n != nil {
+		if n.APIToken == "" {
+			return nil, nil, fmt.Errorf("notifiers.pushover.api_token is required")
+		}
+		if n.UserKey == "" {
+			return nil, nil, fmt.Errorf("notifiers.pushover.user_key is required")
+		}
+		if err := add("pushover", n.MinSeverity, &PushoverNotifier{APIToken: n.APIToken, UserKey: n.UserKey}); err != nil {
+			return nil, nil, err
+		}
+	}
 	if n := cfg.Email; n != nil {
 		if err := validateEmailNotifier(n); err != nil {
 			return nil, nil, err

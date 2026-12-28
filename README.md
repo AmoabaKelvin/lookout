@@ -28,7 +28,7 @@ Lookout collects from the local machine and evaluates alerts in-process.
 | Heartbeat | Optional dead-man's-switch ping to a service like healthchecks.io |
 
 Alerts can go to Google Chat, Discord, Slack, Microsoft Teams, Telegram,
-PagerDuty, a generic webhook, or email. If no notifier is configured, alerts are
+PagerDuty, Pushover, a generic webhook, or email. If no notifier is configured, alerts are
 printed to stdout, which means they land in the systemd journal when installed
 as a service.
 
@@ -260,6 +260,9 @@ notifiers:
   pagerduty:
     integration_key: "pagerduty-events-api-v2-key"
     min_severity: critical
+  pushover:
+    api_token: "your-application-api-token"
+    user_key: "your-user-or-group-key"
   webhook:
     webhook_url: "https://example.com/hooks/lookout"
   email:

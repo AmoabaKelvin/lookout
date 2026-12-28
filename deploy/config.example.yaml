@@ -114,6 +114,10 @@ notifiers:
   # pagerduty:
   #   integration_key: "pagerduty-events-api-v2-key"
   #   min_severity: critical    # page only on criticals
+  # Critical Severity = Severity 1 in Pushover
+  # pushover:
+  #   api_token: "your-application-api-token"
+  #   user_key: "your-user-or-group-key"
   # webhook:
   #   webhook_url: "https://example.com/hooks/lookout"
   # email:

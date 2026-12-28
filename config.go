@@ -151,6 +151,7 @@ type NotifiersConfig struct {
 	Teams      *WebhookConfig   `yaml:"teams"`
 	Telegram   *TelegramConfig  `yaml:"telegram"`
 	PagerDuty  *PagerDutyConfig `yaml:"pagerduty"`
+	Pushover   *PushoverConfig  `yaml:"pushover"`
 	Webhook    *WebhookConfig   `yaml:"webhook"`
 	Email      *EmailConfig     `yaml:"email"`
 }
@@ -169,6 +170,12 @@ type TelegramConfig struct {
 type PagerDutyConfig struct {
 	IntegrationKey string   `yaml:"integration_key"`
 	MinSeverity    Severity `yaml:"min_severity"`
+}
+
+type PushoverConfig struct {
+	APIToken    string   `yaml:"api_token"`
+	UserKey     string   `yaml:"user_key"`
+	MinSeverity Severity `yaml:"min_severity"`
 }
 
 type EmailConfig struct {

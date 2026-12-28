@@ -216,6 +216,7 @@ func TestBuildNotifiersValidatesAndReturnsActiveNames(t *testing.T) {
 		Teams:    &WebhookConfig{WebhookURL: "https://example.webhook.office.com/team"},
 		Webhook:  &WebhookConfig{WebhookURL: "https://example.com/lookout"},
 		Telegram: &TelegramConfig{BotToken: "token", ChatID: "chat"},
+		Pushover: &PushoverConfig{APIToken: "token", UserKey: "user"},
 		PagerDuty: &PagerDutyConfig{
 			IntegrationKey: "pagerduty-key",
 		},
@@ -230,10 +231,10 @@ func TestBuildNotifiersValidatesAndReturnsActiveNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(notifiers) != 6 {
-		t.Fatalf("notifiers = %d, want 6", len(notifiers))
+	if len(notifiers) != 7 {
+		t.Fatalf("notifiers = %d, want 7", len(notifiers))
 	}
-	wantActive := []string{"slack", "teams", "webhook", "telegram", "pagerduty", "email"}
+	wantActive := []string{"slack", "teams", "webhook", "telegram", "pagerduty", "pushover", "email"}
 	for _, name := range wantActive {
 		if !slices.Contains(active, name) {
 			t.Fatalf("active notifiers = %v, missing %s", active, name)
@@ -490,6 +491,61 @@ func TestTelegramNotifierPayload(t *testing.T) {
 	text, _ := transport.payload["text"].(string)
 	if !strings.Contains(text, "High memory usage") {
 		t.Fatalf("text %q missing alert title", text)
+	}
+}
+
+func TestPushoverNotifierPayload(t *testing.T) {
+	transport := &captureTransport{t: t}
+	originalClient := httpClient
+	httpClient = &http.Client{Transport: transport}
+	t.Cleanup(func() { httpClient = originalClient })
+
+	err := (&PushoverNotifier{APIToken: "app-token", UserKey: "user-key"}).Send(notifierTestAlert())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if transport.url != "https://api.pushover.net/1/messages.json" {
+		t.Fatalf("pushover URL = %q", transport.url)
+	}
+	if got := transport.payload["token"]; got != "app-token" {
+		t.Fatalf("token = %v, want app-token", got)
+	}
+	if got := transport.payload["user"]; got != "user-key" {
+		t.Fatalf("user = %v, want user-key", got)
+	}
+	message, _ := transport.payload["message"].(string)
+	if !strings.Contains(message, "High memory usage") {
+		t.Fatalf("message %q missing alert title", message)
+	}
+}
+
+func TestPushoverPriority(t *testing.T) {
+	tests := []struct {
+		name  string
+		alert Alert
+		want  int
+	}{
+		{"firing critical", Alert{IsFiring: true, Severity: SeverityCritical}, 1},
+		{"firing warning", Alert{IsFiring: true, Severity: SeverityWarning}, 0},
+		{"resolved critical", Alert{IsFiring: false, Severity: SeverityCritical}, 0},
+	}
+	for _, tt := range tests {
+		if got := pushoverPriority(tt.alert); got != tt.want {
+			t.Errorf("%s: priority = %d, want %d", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestBuildNotifiersRejectsIncompletePushover(t *testing.T) {
+	for field, cfg := range map[string]*PushoverConfig{
+		"api_token": {UserKey: "user"},
+		"user_key":  {APIToken: "token"},
+	} {
+		_, _, err := buildNotifiers(NotifiersConfig{Pushover: cfg})
+		if err == nil || !strings.Contains(err.Error(), "notifiers.pushover."+field) {
+			t.Errorf("expected pushover %s validation error, got %v", field, err)
+		}
 	}
 }
 

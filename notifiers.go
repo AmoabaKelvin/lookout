@@ -289,6 +289,27 @@ func (t *TelegramNotifier) Send(alert Alert) error {
 	})
 }
 
+type PushoverNotifier struct {
+	APIToken string
+	UserKey  string
+}
+
+func (p *PushoverNotifier) Send(alert Alert) error {
+	return postJSON("https://api.pushover.net/1/messages.json", map[string]any{
+		"token":    p.APIToken,
+		"user":     p.UserKey,
+		"message":  formatAlert(alert),
+		"priority": pushoverPriority(alert),
+	})
+}
+
+func pushoverPriority(alert Alert) int {
+	if alert.IsFiring && alert.Severity == SeverityCritical {
+		return 1
+	}
+	return 0
+}
+
 type PagerDutyNotifier struct {
 	IntegrationKey string
 }
