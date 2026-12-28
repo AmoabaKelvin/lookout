@@ -514,9 +514,30 @@ func TestPushoverNotifierPayload(t *testing.T) {
 	if got := transport.payload["user"]; got != "user-key" {
 		t.Fatalf("user = %v, want user-key", got)
 	}
+	title, _ := transport.payload["title"].(string)
+	if !strings.Contains(title, "High memory usage") {
+		t.Fatalf("title %q missing alert title", title)
+	}
 	message, _ := transport.payload["message"].(string)
-	if !strings.Contains(message, "High memory usage") {
-		t.Fatalf("message %q missing alert title", message)
+	if !strings.Contains(message, "Host: ") || strings.Contains(message, "High memory usage") {
+		t.Fatalf("message %q should hold details but not repeat the title", message)
+	}
+	if got, _ := transport.payload["priority"].(float64); got != 1 {
+		t.Fatalf("priority = %v, want 1", transport.payload["priority"])
+	}
+}
+
+func TestPushoverMessageBounded(t *testing.T) {
+	long := strings.Repeat("x", 1000)
+	alert := Alert{IsFiring: true, Severity: SeverityCritical, Title: long, Hostname: "web-1", Metric: long, Value: 12.5, Threshold: 10, Unit: "percent"}
+	title, msg := formatPushover(alert)
+	if n := len([]rune(title)) + len([]rune(msg)); n > 1024 {
+		t.Fatalf("message length = %d, want <= 1024", n)
+	}
+	for _, want := range []string{"Host: web-1", "Value: 12.50% (threshold 10.00%)"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("message missing %q", want)
+		}
 	}
 }
 

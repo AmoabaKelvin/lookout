@@ -114,7 +114,7 @@ notifiers:
   # pagerduty:
   #   integration_key: "pagerduty-events-api-v2-key"
   #   min_severity: critical    # page only on criticals
-  # Critical Severity = Severity 1 in Pushover
+  # Pushover priority: firing critical alerts use priority 1; all other alerts use priority 0.
   # pushover:
   #   api_token: "your-application-api-token"
   #   user_key: "your-user-or-group-key"

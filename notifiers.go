@@ -295,12 +295,42 @@ type PushoverNotifier struct {
 }
 
 func (p *PushoverNotifier) Send(alert Alert) error {
+	title, message := formatPushover(alert)
 	return postJSON("https://api.pushover.net/1/messages.json", map[string]any{
 		"token":    p.APIToken,
 		"user":     p.UserKey,
-		"message":  formatAlert(alert),
+		"title":    title,
+		"message":  message,
 		"priority": pushoverPriority(alert),
 	})
+}
+
+const (
+	pushoverMaxTotalRunes = 1024 // Pushover limits title and message combined
+	pushoverMaxFieldRunes = 200
+	pushoverMaxTitleRunes = 120
+)
+
+// formatPushover splits an alert into Pushover's title (status and alert name)
+// and message (host, metric, value). Variable fields are bounded so host, value
+// and threshold always fit within the combined limit.
+func formatPushover(alert Alert) (title, message string) {
+	v := visualFor(alert)
+	title = truncateRunes(fmt.Sprintf("%s %s — %s", v.emoji, v.label, alert.Title), pushoverMaxTitleRunes)
+	message = fmt.Sprintf("Host: %s\nMetric: %s\nValue: %s (threshold %s)",
+		truncateRunes(alert.Hostname, pushoverMaxFieldRunes),
+		truncateRunes(alert.Metric, pushoverMaxFieldRunes),
+		truncateRunes(formatValue(alert.Value, alert.Unit), pushoverMaxFieldRunes/2),
+		truncateRunes(formatValue(alert.Threshold, alert.Unit), pushoverMaxFieldRunes/2))
+	return title, truncateRunes(message, pushoverMaxTotalRunes-len([]rune(title)))
+}
+
+func truncateRunes(s string, max int) string {
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	return string(r[:max-1]) + "…"
 }
 
 func pushoverPriority(alert Alert) int {
